@@ -135,6 +135,5 @@ For more endpoints, see the files in `Backend/routes/` and the corresponding con
 ### .env.example
 A starter `.env` template for the backend is included at `Backend/.env.example`. Copy it to `Backend/.env` and populate real credentials.
 
----
-If you want, I can also generate a small Postman collection or add example responses for specific endpoints—tell me which endpoints to document.
+
 
