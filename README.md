@@ -88,5 +88,53 @@ Contributions are welcome. Open an issue first to discuss larger changes. Keep c
 ## License
 This project does not specify a license. Add a `LICENSE` file if you wish to clarify usage rights.
 
+## API Examples
+Below are a few concise examples you can adapt when calling the backend API. Routes live under `Backend/routes/` and are typically mounted under `/api` (e.g. `/api/auth`). Replace `:id` and values as needed.
+
+- Register / Login (auth)
+
+```bash
+# Register
+curl -X POST http://localhost:3000/api/auth/register \
+	-H "Content-Type: application/json" \
+	-d '{"name":"Teacher","email":"teacher@example.com","password":"P@ssw0rd"}'
+
+# Login -> returns JWT
+curl -X POST http://localhost:3000/api/auth/login \
+	-H "Content-Type: application/json" \
+	-d '{"email":"teacher@example.com","password":"P@ssw0rd"}'
+```
+
+- Protected request (include `Authorization: Bearer <token>`)
+
+```bash
+# List students (requires auth)
+curl -X GET http://localhost:3000/api/students \
+	-H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+- Create attendance (example)
+
+```bash
+curl -X POST http://localhost:3000/api/attendance \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer YOUR_JWT_TOKEN" \
+	-d '{"classId":"CLASS_ID","date":"2026-08-09","records":[{"studentId":"STU1","status":"present"}]}'
+```
+
+- File upload (multipart/form-data)
+
+```bash
+curl -X POST http://localhost:3000/api/students/:id/photo \
+	-H "Authorization: Bearer YOUR_JWT_TOKEN" \
+	-F "photo=@/path/to/photo.jpg"
+```
+
+For more endpoints, see the files in `Backend/routes/` and the corresponding controllers in `Backend/controller/`.
+
+### .env.example
+A starter `.env` template for the backend is included at `Backend/.env.example`. Copy it to `Backend/.env` and populate real credentials.
+
 ---
-If you'd like, I can also generate a `README` section with API examples, seed data, or a `.env.example` file. Want me to add that now?
+If you want, I can also generate a small Postman collection or add example responses for specific endpoints—tell me which endpoints to document.
+
