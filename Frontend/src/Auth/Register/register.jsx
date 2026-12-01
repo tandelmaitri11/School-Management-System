@@ -39,7 +39,14 @@ export default function Register() {
     const fetchClasses = async () => {
       try {
         const res = await api.get("/api/classes");
-        const raw = res.data || [];
+        const raw = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.classes)
+            ? res.data.classes
+            : Array.isArray(res.data?.data)
+              ? res.data.data
+              : null;
+        if (!raw) throw new TypeError("Unexpected classes response format");
         const uniq = Array.from(new Map(raw.map((c) => [Number(c.className), c])).values()).sort(
           (a, b) => Number(a.className) - Number(b.className)
         );
