@@ -17,6 +17,19 @@ const getMailer = () =>
         },
     });
 
+const getSafeMailError = (err) => ({
+    code: err?.code || null,
+    responseCode: err?.responseCode || null,
+    command: err?.command || null,
+    message: String(err?.message || "Email send failed")
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+        .slice(0, 300),
+});
+
+const logSalaryMailFailure = (err) => {
+    console.error("Salary email failed:", getSafeMailError(err));
+};
+
 const sendEmail = async ({ to, subject, html, attachments }) => {
     const transporter = getMailer();
     await transporter.sendMail({
@@ -325,6 +338,20 @@ const notifySalaryProcessedIfNeeded = async (salaryDoc) => {
   );
 };
 
+const sendSalarySlipAgain = async (salaryDoc) => {
+  const recipientTeacher = await resolveTeacherForEmail(salaryDoc);
+  if (!recipientTeacher?.email) {
+    return { sent: false, reason: "Teacher email is missing" };
+  }
+
+  await sendSalarySlipEmail(salaryDoc, recipientTeacher);
+  await TeacherSalary.updateOne(
+    { _id: salaryDoc._id },
+    { $set: { salarySlipSentAt: new Date() } }
+  );
+  return { sent: true, to: recipientTeacher.email };
+};
+
 
 // Fetch all teachers (full details for frontend card)
 exports.getTeachers = async (req, res) => {
@@ -372,7 +399,7 @@ exports.paySalary = async (req, res) => {
         try {
             await notifySalaryProcessedIfNeeded(salary);
         } catch (mailErr) {
-            console.error("Salary email failed:", mailErr);
+            logSalaryMailFailure(mailErr);
         }
 
         res.json({ message: "Salary Paid", salary });
@@ -444,7 +471,7 @@ exports.createPayout = async (req, res) => {
         try {
             await notifySalaryProcessedIfNeeded(salary);
         } catch (mailErr) {
-            console.error("Salary email failed:", mailErr);
+            logSalaryMailFailure(mailErr);
         }
 
         res.json({ message: "Payout completed", salary });
@@ -542,7 +569,7 @@ exports.verifySalaryRazorpayPayment = async (req, res) => {
         try {
             await notifySalaryProcessedIfNeeded(salary);
         } catch (mailErr) {
-            console.error("Salary email failed:", mailErr);
+            logSalaryMailFailure(mailErr);
         }
 
         res.json({ message: "Payment verified", salary });
@@ -561,6 +588,12 @@ exports.downloadSalarySlip = async (req, res) => {
         );
 
         if (!salary) return res.status(404).json({ message: "Salary record not found" });
+        if (
+            req.user?.role === "Teacher" &&
+            String(salary.teacher?.regNumber || "") !== String(req.user.teacherId || "")
+        ) {
+            return res.status(403).json({ message: "You can only view your own salary slip" });
+        }
 
         const pdfBuffer = await buildSalarySlipPdfBuffer(salary, salary.teacher || {});
         const safeName = `${salary.teacher?.teacherName || "Teacher"}`
@@ -622,12 +655,42 @@ exports.updateStatus = async (req, res) => {
         try {
             await notifySalaryProcessedIfNeeded(updated);
         } catch (mailErr) {
-            console.error("Salary email failed:", mailErr);
+            logSalaryMailFailure(mailErr);
         }
 
         res.json(updated);
     } catch (err) {
         res.status(500).json({ error: err.message });
+    }
+};
+
+exports.resendSalarySlipEmail = async (req, res) => {
+    try {
+        const salary = await TeacherSalary.findById(req.params.salaryId).populate(
+            "teacher",
+            "teacherName email regNumber"
+        );
+        if (!salary) {
+            return res.status(404).json({ message: "Salary record not found" });
+        }
+
+        if (salary.status !== "Paid" || salary.payoutStatus !== "Paid") {
+            return res.status(409).json({ message: "Salary payout is not fully paid" });
+        }
+
+        const result = await sendSalarySlipAgain(salary);
+        if (!result.sent) {
+            return res.status(400).json({ message: result.reason });
+        }
+
+        return res.json({ message: "Salary slip email sent", to: result.to });
+    } catch (err) {
+        const safeError = getSafeMailError(err);
+        console.error("Salary slip resend failed:", safeError);
+        return res.status(502).json({
+            message: "Unable to send salary slip email",
+            error: safeError,
+        });
     }
 };
 

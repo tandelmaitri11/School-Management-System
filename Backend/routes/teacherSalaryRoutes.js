@@ -1,6 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const ctrl = require("../controller/teacherSalaryController");
+const { verifyToken } = require("../middleware/authMiddleware");
+const requireAdmin = require("../middleware/requireAdmin");
+const { allowRoles } = require("../middleware/roleMiddleware");
 
 // Teacher dropdown
 router.get("/teachers", ctrl.getTeachers);
@@ -11,7 +14,18 @@ router.post("/monthly-sheet", ctrl.generateMonthlySheet);
 router.post("/payout/:salaryId", ctrl.createPayout);
 router.post("/razorpay/order/:salaryId", ctrl.createSalaryRazorpayOrder);
 router.post("/razorpay/verify", ctrl.verifySalaryRazorpayPayment);
-router.get("/slip/:salaryId", ctrl.downloadSalarySlip);
+router.get(
+  "/slip/:salaryId",
+  verifyToken,
+  allowRoles("Teacher", "Admin"),
+  ctrl.downloadSalarySlip
+);
+router.post(
+  "/slip/:salaryId/resend-email",
+  verifyToken,
+  requireAdmin,
+  ctrl.resendSalarySlipEmail
+);
 
 // Check month record
 router.get("/check/:teacherId", ctrl.checkSalary);

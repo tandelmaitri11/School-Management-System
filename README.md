@@ -78,6 +78,9 @@ npm run build
 ## API & Routes
 The backend exposes REST endpoints defined in `Backend/routes/` and implemented in `Backend/controller/`. Browse those folders to find available endpoints and controller logic.
 
+Administrators can re-queue failed fee reminder emails with `POST /api/fees/reminder/retry-failed` using an admin bearer token. Update the SMTP credentials before retrying.
+Administrators can resend a paid teacher's salary slip with `POST /api/teacher-salary/slip/:salaryId/resend-email` using an admin bearer token.
+
 ## Development Notes
 - Backend scripts are available in `Backend/package.json` (`dev` uses `nodemon`, `start` runs `node index.js`).
 - Frontend uses Vite (`npm run dev`, `npm run build`, `npm run preview`).

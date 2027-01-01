@@ -1,4 +1,5 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 const express=require('express');
 const http = require("http");
 const connDB = require("./config/db");
@@ -49,7 +50,6 @@ const { registerCoreEventHandlers } = require("./events/registerCoreEventHandler
 const { initSocketServer } = require("./socket/socketServer");
 
 
-const path = require("path");
 const cors = require("cors");
 const teacherAttendance = require("./models/teacherAttendance");
 

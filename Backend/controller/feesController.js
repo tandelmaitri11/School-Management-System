@@ -7,7 +7,10 @@ const FeeOrder = require("../models/FeeOrder");
 const crypto = require("crypto");
 const PDFDocument = require("pdfkit");
 const nodemailer = require("nodemailer");
-const { enqueueBulkEmailJobs } = require("../services/messageQueueService");
+const {
+  enqueueBulkEmailJobs,
+  requeueFailedFeeReminderJobs,
+} = require("../services/messageQueueService");
 const { processFeesAutoReminders } = require("../services/feesReminderService");
 const { calculateLateFeeState, resolveDueDate, toMoney } = require("../utils/lateFee");
 
@@ -1338,6 +1341,19 @@ exports.queueAllFeeReminders = async (_req, res) => {
   } catch (err) {
     console.error("queueAllFeeReminders error:", err);
     return res.status(500).json({ message: "Error queueing fee reminders" });
+  }
+};
+
+exports.retryFailedFeeReminders = async (_req, res) => {
+  try {
+    const result = await requeueFailedFeeReminderJobs();
+    return res.json({
+      message: "Failed fee reminder emails requeued",
+      requeued: result.requeued,
+    });
+  } catch (err) {
+    console.error("retryFailedFeeReminders error:", err);
+    return res.status(500).json({ message: "Error re-queueing failed fee reminders" });
   }
 };
 

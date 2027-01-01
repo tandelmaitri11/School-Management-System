@@ -64,13 +64,13 @@ const parseMonthYear = (monthStr) => {
 export default function TeacherSalaryHistory() {
   const [salaryHistory, setSalaryHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [slipError, setSlipError] = useState("");
 
   // ✅ Month dropdown should be "All" by default (always)
   const [monthFilter, setMonthFilter] = useState("All");
   const [search, setSearch] = useState("");
 
   const teacherId = localStorage.getItem("teacherId");
-  const baseUrl = api?.defaults?.baseURL || "";
 
   useEffect(() => {
     const fetchSalaryHistory = async () => {
@@ -87,8 +87,31 @@ export default function TeacherSalaryHistory() {
     fetchSalaryHistory();
   }, [teacherId]);
 
-  const openSlip = (salaryId) => {
-    window.open(`${baseUrl}/api/teacher-salary/slip/${salaryId}?view=1`, "_blank");
+  const openSlip = async (salaryId) => {
+    setSlipError("");
+    const viewer = window.open("", "_blank");
+    try {
+      const response = await api.get(
+        `/api/teacher-salary/slip/${salaryId}?view=1`,
+        { responseType: "blob" }
+      );
+      const url = URL.createObjectURL(response.data);
+
+      if (viewer) {
+        viewer.location.href = url;
+      } else {
+        const downloadLink = document.createElement("a");
+        downloadLink.href = url;
+        downloadLink.download = "SalarySlip.pdf";
+        downloadLink.click();
+      }
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+    } catch (err) {
+      viewer?.close();
+      console.error("Error loading salary slip:", err);
+      setSlipError("Could not load the salary slip. Please try again or contact the school administrator.");
+    }
   };
 
   const getStatusClass = (status) => {
@@ -194,6 +217,11 @@ export default function TeacherSalaryHistory() {
 
   return (
     <div className="container-xxl py-4">
+      {slipError && (
+        <div className="alert alert-danger" role="alert">
+          {slipError}
+        </div>
+      )}
       {/* Header */}
       <div className="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div

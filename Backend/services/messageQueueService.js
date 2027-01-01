@@ -85,6 +85,15 @@ const computeRetryDelayMs = (attemptNo) => {
   return Math.min(maxSeconds, baseSeconds * 2 ** Math.max(0, attemptNo - 1)) * 1000;
 };
 
+const summarizeError = (err) => ({
+  code: err?.code || null,
+  responseCode: err?.responseCode || null,
+  command: err?.command || null,
+  message: String(err?.message || "Queue send failed")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+    .slice(0, 300),
+});
+
 const processJob = async (job) => {
   if (job.channel === "EMAIL") {
     await sendEmail({
@@ -134,21 +143,48 @@ const processQueueBatch = async (limit = 25) => {
       const nextRunAt = canRetry
         ? new Date(Date.now() + computeRetryDelayMs(attemptNo))
         : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+      const errorSummary = summarizeError(err);
 
       await MessageQueue.updateOne(
         { _id: job._id },
         {
           $set: {
             status: "FAILED",
-            errorMessage: err?.message || "Queue send failed",
+            errorMessage: errorSummary.message,
             nextRunAt,
           },
         }
       );
+      console.error("[queue] job failed", {
+        id: String(job._id),
+        channel: job.channel,
+        ...errorSummary,
+      });
     }
   }
 
   return { processed, sent, failed };
+};
+
+const requeueFailedFeeReminderJobs = async () => {
+  const result = await MessageQueue.updateMany(
+    {
+      channel: "EMAIL",
+      status: "FAILED",
+      "meta.kind": { $in: ["fees Reminder", "fees-manual-reminder"] },
+    },
+    {
+      $set: {
+        status: "PENDING",
+        attempts: 0,
+        errorMessage: "",
+        nextRunAt: new Date(),
+        lastAttemptAt: null,
+      },
+    }
+  );
+
+  return { requeued: result.modifiedCount };
 };
 
 const getQueueStats = async () => {
@@ -194,6 +230,7 @@ module.exports = {
   enqueueBulkEmailJobs,
   enqueueBulkSmsJobs,
   processQueueBatch,
+  requeueFailedFeeReminderJobs,
   getQueueStats,
   startMessageQueueWorker,
 };

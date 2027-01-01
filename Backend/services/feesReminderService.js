@@ -14,24 +14,6 @@ const isSameDay = (a, b) =>
 
 const normalizeStream = (stream) => String(stream || "").trim();
 
-const startOfDay = (date) => {
-  if (!date) return null;
-  const normalized = new Date(date);
-  if (Number.isNaN(normalized.getTime())) return null;
-  normalized.setHours(0, 0, 0, 0);
-  return normalized;
-};
-
-const shouldSendReminderForDueDate = (currentDate, dueDate) => {
-  const current = startOfDay(currentDate);
-  const due = startOfDay(dueDate);
-  if (!current || !due) return false;
-
-  const reminderStart = new Date(due);
-  reminderStart.setDate(reminderStart.getDate() - 1);
-  return current.getTime() >= reminderStart.getTime();
-};
-
 const getClassFeeForStudent = async (student) => {
   const className = Number(student?.studentClass);
   const stream = normalizeStream(student?.stream);
@@ -123,18 +105,19 @@ const processFeesAutoReminders = async () => {
       classFeeCache.set(classFeeKey, classFeeConfig || null);
     }
 
-    if (!classFeeConfig || Number(classFeeConfig.totalFees || 0) <= 0) continue;
-    if (classFeeConfig.autoReminderEnabled === false) continue;
-
     const studentId = String(student._id);
-    const fees = feesByStudentId.get(studentId) || buildInitialFeesState({ student, classFee: classFeeConfig, now });
+    const existingFees = feesByStudentId.get(studentId);
+    if (!classFeeConfig && !existingFees) continue;
+    if (classFeeConfig?.autoReminderEnabled === false) continue;
+    if (!existingFees && Number(classFeeConfig?.totalFees || 0) <= 0) continue;
+
+    const fees = existingFees || buildInitialFeesState({ student, classFee: classFeeConfig, now });
     const lastAuto = fees?.reminderStatus?.lastAutoReminderAt
       ? new Date(fees.reminderStatus.lastAutoReminderAt)
       : null;
     if (lastAuto && isSameDay(lastAuto, now)) continue;
     const summary = calculateLateFeeState({ fees, classFee: classFeeConfig, now });
     if (Number(summary.totalDue || 0) <= 0) continue;
-    if (!shouldSendReminderForDueDate(now, summary.dueDate || fees.dueDate)) continue;
     let queuedForStudent = false;
 
     if (student.email) {
@@ -158,7 +141,7 @@ const processFeesAutoReminders = async () => {
           $set: {
             studentName: student.name,
             studentClass: student.studentClass,
-            totalFees: Number(fees.totalFees || classFeeConfig.totalFees || 0),
+            totalFees: Number(fees.totalFees || classFeeConfig?.totalFees || 0),
             "reminderStatus.lastAutoReminderAt": now,
             remainingAmount: Number(summary.baseRemaining || 0),
             lateFeeAccrued: Number(summary.lateFeeAccrued || 0),

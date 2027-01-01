@@ -1,5 +1,7 @@
 const router = require("express").Router();
 const feesController = require("../controller/feesController");
+const { verifyToken } = require("../middleware/authMiddleware");
+const requireAdmin = require("../middleware/requireAdmin");
 
 // class fee
 router.post("/class-fee", feesController.addOrUpdateClassFee);
@@ -22,8 +24,14 @@ router.get("/receipt/:feesId/:paymentId", feesController.downloadReceipt);
 router.post("/receipt-email/:feesId/:paymentId", feesController.emailReceiptToStudent);
 
 // reminder
-router.post("/reminder/:studentId", feesController.sendFeesReminder);
 router.post("/reminder/queue-all", feesController.queueAllFeeReminders);
+router.post(
+  "/reminder/retry-failed",
+  verifyToken,
+  requireAdmin,
+  feesController.retryFailedFeeReminders
+);
+router.post("/reminder/:studentId", feesController.sendFeesReminder);
 
 // Add this line with your other report routes
 router.get("/reports/student-wise", feesController.getStudentWiseFeeReport);
