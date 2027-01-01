@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../../api/api";
+import api, { getBackendAssetUrl } from "../../../api/api";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 
@@ -146,7 +146,7 @@ function AllTeachers() {
                       <div className="mb-3 position-relative">
                         {teacher.picture ? (
                           <img
-                            src={`http://localhost:3000/${teacher.picture}`}
+                            src={getBackendAssetUrl(teacher.picture)}
                             alt={teacher.teacherName}
                             className="avatar-box"
                           />

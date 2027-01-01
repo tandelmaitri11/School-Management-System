@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
-import api from "../../api/api"; // Added API import to fetch the image
+import api, { getBackendAssetUrl } from "../../api/api"; // Added API import to fetch the image
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import { Modal, Button } from "react-bootstrap";
@@ -298,9 +298,7 @@ export default function TeacherNavbar({ children }) {
   // Helper to construct the profile image URL properly
   const getProfileImageUrl = () => {
     if (!navProfileImage) return `https://ui-avatars.com/api/?name=${userName}&background=e2e8f0&color=475569&bold=true`;
-    if (navProfileImage.startsWith("http") || navProfileImage.startsWith("blob:")) return navProfileImage;
-    // Maps relative paths to your backend server (Assuming backend runs on port 3000 based on your profile component)
-    return `http://localhost:3000/${navProfileImage.replace(/^\//, '')}`; 
+    return getBackendAssetUrl(navProfileImage);
   };
 
   return (

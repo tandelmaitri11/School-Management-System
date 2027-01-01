@@ -73,7 +73,9 @@ npm run build
 ```
 
 ## Environment variables (summary)
-- Backend: `PORT`, `MONGO_URI`, `JWT_SECRET`, `SMTP_EMAIL`, `SMTP_PASS`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FRONTEND_URL`.
+- Backend: `PORT`, `MONGO_URI`, `JWT_SECRET`, `SMTP_EMAIL`, `SMTP_PASS`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `FRONTEND_URL`, optional `UPLOADS_DIR`.
+
+On Render, configure a persistent disk for uploaded profile pictures and set `UPLOADS_DIR` to a directory on that disk (for example, `/var/data/uploads`). Without persistent storage, uploaded files can disappear when the service restarts or redeploys.
 
 ## API & Routes
 The backend exposes REST endpoints defined in `Backend/routes/` and implemented in `Backend/controller/`. Browse those folders to find available endpoints and controller logic.

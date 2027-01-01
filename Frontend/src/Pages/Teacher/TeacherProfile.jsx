@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import api from "../../api/api";
+import api, { getBackendAssetUrl } from "../../api/api";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 
@@ -166,7 +166,7 @@ export default function TeacherProfile() {
             <div className="card border-0 shadow-sm bg-body rounded-4 text-center p-4">
               <div className="position-relative d-inline-block mx-auto mb-4">
                 <img
-                  src={imagePreview ? (imagePreview.startsWith("blob:") ? imagePreview : `http://localhost:3000/${imagePreview}`) : "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"}
+                  src={imagePreview ? getBackendAssetUrl(imagePreview) : "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"}
                   className="rounded-circle border border-4 border-body-secondary shadow-sm"
                   style={{ width: "140px", height: "140px", objectFit: "cover" }}
                   alt="Avatar"

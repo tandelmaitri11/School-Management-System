@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import api from "../../../api/api";
+import api, { getBackendAssetUrl } from "../../../api/api";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 
@@ -249,7 +249,7 @@ function TeacherDetails() {
                 <div className="text-center position-relative">
                   {teacher.picture ? (
                     <img
-                      src={teacher.picture.startsWith("http") ? teacher.picture : `http://localhost:3000/${teacher.picture}`}
+                      src={getBackendAssetUrl(teacher.picture)}
                       alt={teacher.teacherName}
                       className="profile-avatar"
                     />

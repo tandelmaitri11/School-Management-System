@@ -76,7 +76,14 @@ app.use(cors({
 
 connDB();
 registerCoreEventHandlers();
-app.use("/uploads",express.static(path.join(__dirname,"uploads")));
+const localUploadsRoot = path.join(__dirname, "uploads");
+const uploadsRoot = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : localUploadsRoot;
+app.use("/uploads", express.static(uploadsRoot));
+if (uploadsRoot !== localUploadsRoot) {
+    app.use("/uploads", express.static(localUploadsRoot));
+}
 app.use(express.urlencoded({ extended:true }));
 
 app.use("/api",authRoutes);

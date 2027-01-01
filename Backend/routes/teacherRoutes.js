@@ -1,5 +1,7 @@
 const express = require("express");
 const multer = require("multer");
+const fs = require("fs");
+const path = require("path");
 const { verifyToken } = require("../middleware/authMiddleware");
 const requireTeacher = require("../middleware/requireTeacher");
 const {
@@ -27,8 +29,13 @@ const {
 const router = express.Router();
 
 // Multer setup for pictures
+const uploadsRoot = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.join(__dirname, "..", "uploads");
+const teacherUploadsDir = path.join(uploadsRoot, "teachers");
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, "uploads/teachers"),
+  destination: (_req, _file, cb) =>
+    fs.mkdir(teacherUploadsDir, { recursive: true }, (err) => cb(err, teacherUploadsDir)),
   filename: (req, file, cb) => cb(null, Date.now() + "-" + file.originalname),
 });
 const upload = multer({ storage });
