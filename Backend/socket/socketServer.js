@@ -9,9 +9,12 @@ const makeUserRoom = (role, id) => `user:${String(role || "").trim()}:${String(i
 const initSocketServer = (httpServer) => {
   io = new Server(httpServer, {
     cors: {
-      origin: "http://localhost:5173",
+      origin: [
+        "http://localhost:5173",
+        "https://school-management-system-schooly.vercel.app",
+      ],
       credentials: true,
-    },                 
+    },
   });
 
   io.use((socket, next) => {

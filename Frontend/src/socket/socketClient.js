@@ -7,7 +7,12 @@ export function getSocket() {
   if (!token) return null;
 
   if (!socketInstance) {
-    socketInstance = io("http://localhost:3000", {
+    const socketUrl =
+      import.meta.env.VITE_SOCKET_URL ||
+      import.meta.env.VITE_API_URL ||
+      "http://localhost:3000";
+
+    socketInstance = io(socketUrl, {
       autoConnect: true,
       transports: ["websocket", "polling"],
       auth: {
